@@ -1,0 +1,2564 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>TokComment - Generador de Stickers de Comentarios</title>
+  <style>
+    :root {
+      --bg-main: #0b0d14;
+      --bg-card: #131622;
+      --bg-elevated: #191d2e;
+      --bg-input: #0e111b;
+      --border-subtle: #23283d;
+      --border-focus: #7c3aed;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-indigo: #6366f1;
+      --accent-purple: #8b5cf6;
+      --verified-cyan: #20D5EC;
+      --danger: #ef4444;
+      --success: #10b981;
+      --checker-a: #161926;
+      --checker-b: #1e2233;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    /* ================= HEADER ================= */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(11, 13, 20, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 12px 16px;
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--accent-indigo), var(--accent-purple));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(99, 102, 241, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-title-wrap {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dpi-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.16);
+      color: #a5b4fc;
+      border: 1px solid rgba(99, 102, 241, 0.35);
+    }
+
+    .mode-switcher {
+      display: inline-flex;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .mode-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(135deg, var(--accent-indigo), var(--accent-purple));
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(99, 102, 241, 0.35);
+    }
+
+    /* ================= MAIN LAYOUT ================= */
+    .main-container {
+      flex: 1;
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 18px 16px 32px;
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.08fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 880px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    /* ================= PREVIEW AREA ================= */
+    .preview-sticky {
+      position: sticky;
+      top: 76px;
+    }
+
+    @media (max-width: 880px) {
+      .preview-sticky {
+        position: static;
+      }
+    }
+
+    .checkerboard-stage {
+      position: relative;
+      width: 100%;
+      min-height: 250px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background-color: var(--checker-a);
+      background-image:
+        linear-gradient(45deg, var(--checker-b) 25%, transparent 25%),
+        linear-gradient(-45deg, var(--checker-b) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, var(--checker-b) 75%),
+        linear-gradient(-45deg, transparent 75%, var(--checker-b) 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 44px 20px 36px;
+      overflow: hidden;
+    }
+
+    .theme-toggle-fab {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 10;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--border-subtle);
+      background: rgba(19, 22, 34, 0.88);
+      backdrop-filter: blur(8px);
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+
+    .theme-toggle-fab:hover {
+      transform: scale(1.07);
+      border-color: var(--accent-purple);
+    }
+
+    .platform-pill-indicator {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(19, 22, 34, 0.82);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      pointer-events: none;
+    }
+
+    /* ================= CONTINUOUS SVG BUBBLE ================= */
+    .bubble-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 350px;
+      transition: max-width 0.15s ease;
+      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.28));
+      user-select: none;
+    }
+
+    .bubble-bg-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      overflow: visible;
+    }
+
+    .bubble-inner {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 14px 16px 15px 14px;
+      color: #161823;
+    }
+
+    .bubble-wrapper.has-tail .bubble-inner {
+      padding-bottom: 28px;
+    }
+
+    .bubble-wrapper.theme-dark .bubble-inner {
+      color: #ffffff;
+    }
+
+    .bubble-avatar {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: #9ca3af;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+
+    .bubble-avatar.editable-avatar {
+      cursor: pointer;
+    }
+
+    .avatar-edit-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(11, 13, 20, 0.62);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.16s ease;
+    }
+
+    .bubble-avatar.editable-avatar:hover .avatar-edit-overlay {
+      opacity: 1;
+    }
+
+    .bubble-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transform-origin: center center;
+    }
+
+    .bubble-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .bubble-meta-line {
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.25;
+      color: #6b7280;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .bubble-wrapper.theme-dark .bubble-meta-line {
+      color: #9ca3af;
+    }
+
+    .bubble-verified-icon {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    .bubble-comment-text {
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.32;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    /* Inline Rich Text Formats */
+    .fmt-bold {
+      font-weight: 900;
+      text-decoration: underline;
+      text-decoration-color: rgba(139, 92, 246, 0.55);
+      text-decoration-thickness: 2px;
+      text-underline-offset: 2px;
+    }
+
+    .fmt-highlight {
+      background: #fde047;
+      color: #111827;
+      padding: 1px 5px;
+      border-radius: 5px;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+
+    .fmt-blur {
+      filter: blur(4.2px);
+      background: rgba(148, 163, 184, 0.28);
+      border-radius: 4px;
+      padding: 0 4px;
+      display: inline-block;
+    }
+
+    .fmt-accent {
+      color: #ec4899;
+    }
+
+    .bubble-wrapper.theme-dark .fmt-accent {
+      color: #38bdf8;
+    }
+
+    /* Attached Image / GIF inside Bubble */
+    .bubble-attachment {
+      position: relative;
+      margin-top: 7px;
+      border-radius: 11px;
+      overflow: hidden;
+      max-width: 195px;
+      background: rgba(0, 0, 0, 0.06);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+
+    .bubble-wrapper.theme-dark .bubble-attachment {
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .bubble-attachment img {
+      display: block;
+      width: 100%;
+      max-height: 155px;
+      object-fit: cover;
+    }
+
+    .gif-badge-overlay {
+      position: absolute;
+      bottom: 6px;
+      left: 6px;
+      background: rgba(15, 23, 42, 0.78);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border-radius: 5px;
+      backdrop-filter: blur(4px);
+    }
+
+    /* Export Buttons */
+    .export-actions {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    @media (max-width: 440px) {
+      .export-actions {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .btn-primary-export {
+      border: none;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 13px 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      box-shadow: 0 8px 22px rgba(99, 102, 241, 0.38);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn-primary-export:hover {
+      filter: brightness(1.07);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary-export:active {
+      transform: translateY(0);
+    }
+
+    .btn-secondary-copy {
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 13px 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-secondary-copy:hover {
+      background: #22273d;
+      border-color: #363e5e;
+    }
+
+    /* ================= EDITOR CONTROLS ================= */
+    .controls-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .control-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .platform-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .plat-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      padding: 9px 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.16s ease;
+    }
+
+    .plat-btn:hover {
+      border-color: #3b4263;
+      color: var(--text-primary);
+    }
+
+    .plat-btn.active {
+      background: rgba(99, 102, 241, 0.15);
+      border-color: var(--accent-indigo);
+      color: #ffffff;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .text-input,
+    .select-input,
+    .textarea-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.9rem;
+      padding: 10px 12px;
+      outline: none;
+      transition: border-color 0.16s ease;
+    }
+
+    .text-input:focus,
+    .select-input:focus,
+    .textarea-input:focus {
+      border-color: var(--accent-purple);
+    }
+
+    .textarea-input {
+      resize: vertical;
+      min-height: 82px;
+      line-height: 1.45;
+    }
+
+    /* Switch / Toggle */
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      user-select: none;
+      transition: border-color 0.16s ease;
+    }
+
+    .toggle-pill input {
+      display: none;
+    }
+
+    .toggle-switch-track {
+      width: 34px;
+      height: 19px;
+      border-radius: 999px;
+      background: #2a3048;
+      position: relative;
+      transition: background 0.2s ease;
+    }
+
+    .toggle-switch-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #ffffff;
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.2s ease;
+    }
+
+    .toggle-pill input:checked + .toggle-switch-track {
+      background: var(--verified-cyan);
+    }
+
+    .toggle-pill input:checked + .toggle-switch-track .toggle-switch-thumb {
+      transform: translateX(15px);
+    }
+
+    .toggle-pill.gif-toggle input:checked + .toggle-switch-track {
+      background: var(--accent-purple);
+    }
+
+    /* Avatar Controls */
+    .avatar-box {
+      background: var(--bg-input);
+      border: 1px dashed var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .avatar-box.dragover {
+      border-color: var(--accent-purple);
+      background: rgba(139, 92, 246, 0.08);
+    }
+
+    .avatar-actions-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-mini {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-mini:hover {
+      background: #242942;
+      border-color: #3a4266;
+    }
+
+    .btn-mini.active-tool {
+      border-color: var(--accent-purple);
+      background: rgba(139, 92, 246, 0.18);
+    }
+
+    .btn-mini.danger {
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .btn-mini.danger:hover {
+      background: rgba(239, 68, 68, 0.15);
+    }
+
+    /* Avatar Framing Editor Panel */
+    .avatar-editor-panel {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .avatar-editor-panel.open {
+      display: flex;
+    }
+
+    .avatar-editor-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 540px) {
+      .avatar-editor-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .avatar-mini-slider {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .avatar-mini-slider label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .preset-avatars-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .preset-avatar-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      padding: 0;
+      overflow: hidden;
+      cursor: pointer;
+      background: var(--bg-elevated);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .preset-avatar-btn:hover {
+      transform: scale(1.08);
+      border-color: var(--accent-purple);
+    }
+
+    .preset-avatar-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Rich Text Formatting Toolbar */
+    .format-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .fmt-btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+
+    .fmt-btn:hover {
+      border-color: var(--accent-purple);
+      background: rgba(139, 92, 246, 0.14);
+    }
+
+    .fmt-chip-mark {
+      background: #fde047;
+      color: #111827;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-weight: 800;
+      font-size: 0.7rem;
+    }
+
+    /* Sliders */
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 480px) {
+      .sliders-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .range-input {
+      width: 100%;
+      accent-color: var(--accent-purple);
+      cursor: pointer;
+    }
+
+    /* Attachment Box */
+    .stickers-gallery {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .sticker-preset-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .sticker-preset-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent-purple);
+    }
+
+    .sticker-preset-card img {
+      width: 100%;
+      height: 44px;
+      object-fit: cover;
+      border-radius: 6px;
+      display: block;
+    }
+
+    .sticker-preset-card span {
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    /* ================= BULK MODE ================= */
+    .bulk-section {
+      display: none;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .bulk-section.active {
+      display: flex;
+    }
+
+    .single-section.hidden {
+      display: none;
+    }
+
+    .bulk-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .bulk-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    .bulk-item-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .bulk-item-stage {
+      border-radius: 10px;
+      padding: 20px 14px;
+      background-color: var(--checker-a);
+      background-image:
+        linear-gradient(45deg, var(--checker-b) 25%, transparent 25%),
+        linear-gradient(-45deg, var(--checker-b) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, var(--checker-b) 75%),
+        linear-gradient(-45deg, transparent 75%, var(--checker-b) 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* ================= TOAST ================= */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: #1e2336;
+      color: #ffffff;
+      border: 1px solid rgba(139, 92, 246, 0.5);
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 999;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* ================= FOOTER ================= */
+    .app-footer {
+      margin-top: auto;
+      border-top: 1px solid var(--border-subtle);
+      background: rgba(11, 13, 20, 0.9);
+      padding: 18px 16px;
+      text-align: center;
+    }
+
+    .footer-slogan {
+      font-size: 0.88rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      background: linear-gradient(90deg, #c4b5fd, #a5b4fc, #67e8f9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+  </style>
+</head>
+<body>
+  <!-- ================= HEADER ================= -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+        </div>
+        <div class="brand-title-wrap">
+          <div class="brand-title">
+            <span>TokComment</span>
+            <span class="dpi-badge">PNG 3x DPI · Transparente</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mode-switcher" role="tablist" aria-label="Modo de generación">
+        <button type="button" class="mode-btn active" id="tabSingle" role="tab" aria-selected="true">Individual</button>
+        <button type="button" class="mode-btn" id="tabBulk" role="tab" aria-selected="false">Masivo (Bulk)</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= MAIN CONTENT ================= -->
+  <main class="main-container">
+    <!-- ========== SINGLE MODE ========== -->
+    <div id="singleSection" class="workspace-grid single-section">
+      <!-- LEFT COLUMN: LIVE PREVIEW -->
+      <section class="card preview-sticky" aria-label="Vista previa en vivo">
+        <div class="card-header">
+          <h2 class="card-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            Vista Previa en Vivo
+          </h2>
+          <span style="font-size: 0.74rem; color: var(--text-muted);" id="themeLabel">Tema Claro</span>
+        </div>
+
+        <div class="checkerboard-stage" id="previewStage">
+          <span class="platform-pill-indicator" id="platformBadgeLabel">TikTok Sticker</span>
+
+          <button type="button" class="theme-toggle-fab" id="toggleBubbleThemeBtn" title="Alternar burbuja Clara / Oscura" aria-label="Alternar tema de burbuja">
+            <svg id="iconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <svg id="iconSun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+          </button>
+
+          <!-- Continuous Vector Bubble -->
+          <div class="bubble-wrapper has-tail" id="bubbleWrapper">
+            <svg class="bubble-bg-svg" id="bubbleBgSvg" aria-hidden="true">
+              <path id="bubbleBgPath" fill="#ffffff" d=""></path>
+            </svg>
+
+            <div class="bubble-inner">
+              <div class="bubble-avatar editable-avatar" id="previewAvatarContainer" title="Haz clic para cambiar o editar la foto de perfil">
+                <svg id="defaultAvatarSvg" width="24" height="24" viewBox="0 0 24 24" fill="#e5e7eb">
+                  <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+                </svg>
+                <img id="previewAvatarImg" alt="Avatar" style="display: none;" />
+                <div class="avatar-edit-overlay" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                    <circle cx="12" cy="13" r="4"></circle>
+                  </svg>
+                </div>
+              </div>
+
+              <div class="bubble-body">
+                <div class="bubble-meta-line" id="previewMetaLine">
+                  <span id="previewHeaderText">Reply to Ramoncín's comment</span>
+                  <svg id="previewVerifiedBadge" class="bubble-verified-icon" viewBox="0 0 24 24" style="display: none;" aria-label="Verificado">
+                    <circle cx="12" cy="12" r="10" fill="#20D5EC"></circle>
+                    <path d="M8.5 12.3l2.3 2.3 4.8-5.1" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>
+                  </svg>
+                </div>
+
+                <div class="bubble-comment-text" id="previewCommentText">¿Cómo pones los comentarios de Tiktok?</div>
+
+                <div class="bubble-attachment" id="previewAttachmentBox" style="display: none;">
+                  <img id="previewAttachmentImg" alt="Adjunto del comentario" />
+                  <span class="gif-badge-overlay" id="previewGifBadge" style="display: none;">GIF</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="export-actions">
+          <button type="button" class="btn-primary-export" id="exportPngBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Exportar Imagen PNG</span>
+          </button>
+
+          <button type="button" class="btn-secondary-copy" id="copyPngBtn">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span>Copiar PNG</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: CONTROLS -->
+      <section class="card" aria-label="Panel de personalización">
+        <div class="card-header">
+          <h2 class="card-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            Personalizar Comentario
+          </h2>
+        </div>
+
+        <div class="controls-stack">
+          <!-- Platform Selector -->
+          <div class="control-group">
+            <span class="control-label">Plataforma</span>
+            <div class="platform-grid" id="platformGrid">
+              <button type="button" class="plat-btn active" data-platform="tiktok">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>
+                <span>TikTok</span>
+              </button>
+              <button type="button" class="plat-btn" data-platform="instagram">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+                <span>Instagram</span>
+              </button>
+              <button type="button" class="plat-btn" data-platform="youtube">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
+                <span>YouTube</span>
+              </button>
+              <button type="button" class="plat-btn" data-platform="x">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                <span>X / Twitter</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Header Format -->
+          <div class="control-group">
+            <label class="control-label" for="headerFormatSelect">Formato de encabezado</label>
+            <select id="headerFormatSelect" class="select-input">
+              <option value="en">Reply to {user}'s comment</option>
+              <option value="es">Responder a {user}</option>
+              <option value="handle">@{user}</option>
+              <option value="custom">Personalizado...</option>
+            </select>
+            <input type="text" id="customHeaderInput" class="text-input" placeholder="Ej: Comentario destacado de {user}" style="display: none; margin-top: 4px;" />
+          </div>
+
+          <!-- Username & Verified -->
+          <div class="control-group">
+            <label class="control-label" for="usernameInput">Usuario e insignia</label>
+            <div class="input-row">
+              <input type="text" id="usernameInput" class="text-input" value="Ramoncín" placeholder="Nombre de usuario" maxlength="40" />
+              <label class="toggle-pill" title="Activar check verificado">
+                <input type="checkbox" id="verifiedToggle" />
+                <span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>
+                <span>Verificado</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Avatar Upload, Framing Editor & Presets -->
+          <div class="control-group">
+            <span class="control-label">Foto de perfil (Avatar)</span>
+            <div class="avatar-box" id="avatarDropZone">
+              <div class="avatar-actions-row">
+                <button type="button" class="btn-mini" id="uploadAvatarBtn">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  Subir foto
+                </button>
+                <button type="button" class="btn-mini" id="toggleAvatarCropBtn" style="display: none;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                  Ajustar encuadre
+                </button>
+                <button type="button" class="btn-mini danger" id="resetAvatarBtn">Restaurar silueta</button>
+                <span style="font-size: 0.72rem; color: var(--text-muted);">arrastra o pega (Ctrl+V)</span>
+              </div>
+
+              <!-- Editor de Zoom y Encuadre del Avatar -->
+              <div class="avatar-editor-panel" id="avatarEditorPanel">
+                <div class="avatar-editor-grid">
+                  <div class="avatar-mini-slider">
+                    <label for="avatarZoomSlider">
+                      <span>Zoom</span>
+                      <span id="avatarZoomValue">1.0x</span>
+                    </label>
+                    <input type="range" id="avatarZoomSlider" class="range-input" min="1" max="3" step="0.05" value="1" />
+                  </div>
+                  <div class="avatar-mini-slider">
+                    <label for="avatarOffsetXSlider">
+                      <span>Posición X</span>
+                      <span id="avatarOffsetXValue">0%</span>
+                    </label>
+                    <input type="range" id="avatarOffsetXSlider" class="range-input" min="-50" max="50" step="1" value="0" />
+                  </div>
+                  <div class="avatar-mini-slider">
+                    <label for="avatarOffsetYSlider">
+                      <span>Posición Y</span>
+                      <span id="avatarOffsetYValue">0%</span>
+                    </label>
+                    <input type="range" id="avatarOffsetYSlider" class="range-input" min="-50" max="50" step="1" value="0" />
+                  </div>
+                </div>
+                <div style="display: flex; justify-content: flex-end;">
+                  <button type="button" class="btn-mini" id="resetAvatarCropBtn" style="padding: 4px 9px; font-size: 0.72rem;">Centrar encuadre</button>
+                </div>
+              </div>
+
+              <input type="file" id="avatarFileInput" accept="image/*" style="display: none;" />
+              <div class="preset-avatars-row" id="presetAvatarsRow" aria-label="Avatares rápidos"></div>
+            </div>
+          </div>
+
+          <!-- Comment Text + Rich Text Toolbar -->
+          <div class="control-group">
+            <div class="control-label">
+              <span>Texto del comentario</span>
+              <span style="font-size: 0.72rem; color: var(--text-muted);">Selecciona texto y aplica formato</span>
+            </div>
+
+            <div class="format-toolbar">
+              <button type="button" class="fmt-btn" data-wrap="**" title="Negrita (**texto**)">
+                <strong>B</strong> Negrita
+              </button>
+              <button type="button" class="fmt-btn" data-wrap="==" title="Resaltado (==texto==)">
+                <span class="fmt-chip-mark">Ab</span> Resaltar
+              </button>
+              <button type="button" class="fmt-btn" data-wrap="||" title="Censura / Desenfoque (||texto||)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                Censurar
+              </button>
+              <button type="button" class="fmt-btn" data-wrap="##" title="Color de acento (##texto##)">
+                <span style="color: #ec4899; font-weight: 800;">●</span> Acento
+              </button>
+            </div>
+
+            <textarea id="commentTextarea" class="textarea-input" placeholder="Escribe el comentario aquí...">¿Cómo pones los comentarios de Tiktok?</textarea>
+          </div>
+
+          <!-- Sliders: Font size & Bubble max width -->
+          <div class="sliders-grid">
+            <div class="control-group">
+              <label class="control-label" for="fontSizeSlider">
+                <span>Tamaño de texto</span>
+                <span id="fontSizeValue">17px</span>
+              </label>
+              <input type="range" id="fontSizeSlider" class="range-input" min="14" max="24" value="17" />
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="widthSlider">
+                <span>Ancho máximo</span>
+                <span id="widthValue">350px</span>
+              </label>
+              <input type="range" id="widthSlider" class="range-input" min="260" max="460" value="350" />
+            </div>
+          </div>
+
+          <!-- Attach Image or GIF -->
+          <div class="control-group">
+            <span class="control-label">Adjuntar Imagen o GIF al comentario</span>
+            <div class="avatar-box" id="attachmentDropZone">
+              <div class="avatar-actions-row">
+                <button type="button" class="btn-mini" id="uploadAttachmentBtn">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                  Subir Imagen / GIF
+                </button>
+
+                <label class="toggle-pill gif-toggle" title="Mostrar insignia GIF en la esquina inferior izquierda">
+                  <input type="checkbox" id="gifBadgeToggle" />
+                  <span class="toggle-switch-track"><span class="toggle-switch-thumb"></span></span>
+                  <span>Etiqueta GIF</span>
+                </label>
+
+                <button type="button" class="btn-mini danger" id="removeAttachmentBtn" style="display: none;">Quitar</button>
+              </div>
+              <input type="file" id="attachmentFileInput" accept="image/png,image/jpeg,image/webp,image/gif" style="display: none;" />
+
+              <div class="stickers-gallery" id="quickStickersGallery" aria-label="Stickers rápidos"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ========== BULK MODE ========== -->
+    <section id="bulkSection" class="bulk-section" aria-label="Modo masivo de comentarios">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Generación Masiva (Bulk Mode)</h2>
+          <span style="font-size: 0.78rem; color: var(--text-secondary);" id="bulkCountLabel">3 comentarios detectados</span>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="bulkTextarea">
+            <span>Un comentario por línea (Formato: <code>Usuario: Comentario</code> o solo <code>Comentario</code>)</span>
+          </label>
+          <textarea id="bulkTextarea" class="textarea-input" style="min-height: 120px;">Ramoncín: ¿Cómo pones los comentarios de Tiktok?
+tumadre: si ves esto dale a like
+rickyexp: guárdatelo crack</textarea>
+        </div>
+
+        <div class="bulk-toolbar" style="margin-top: 14px;">
+          <span style="font-size: 0.8rem; color: var(--text-muted);">Usa el tema, plataforma y avatar seleccionados en el editor.</span>
+          <button type="button" class="btn-primary-export" id="exportAllBulkBtn" style="padding: 10px 18px; font-size: 0.88rem;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Descargar Todos los PNG</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="bulk-cards-grid" id="bulkCardsGrid"></div>
+    </section>
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="app-footer">
+    <p class="footer-slogan">Free for you, free for me, free for everyone.</p>
+  </footer>
+
+  <!-- ================= TOAST ================= -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+    <span id="toastMessage">Imagen PNG exportada</span>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =========================================================================
+         1. ESTADO DE LA APLICACIÓN
+      ========================================================================= */
+      const state = {
+        mode: "single",
+        platform: "tiktok",
+        headerFormat: "en",
+        customHeader: "",
+        username: "Ramoncín",
+        verified: false,
+        bubbleTheme: "light",
+        commentText: "¿Cómo pones los comentarios de Tiktok?",
+        fontSize: 17,
+        maxWidth: 350,
+        avatarDataUrl: null,
+        avatarImageObj: null,
+        avatarZoom: 1,
+        avatarOffsetX: 0,
+        avatarOffsetY: 0,
+        attachmentDataUrl: null,
+        attachmentImageObj: null,
+        showGifBadge: false
+      };
+
+      /* =========================================================================
+         2. REFERENCIAS DOM
+      ========================================================================= */
+      const els = {
+        tabSingle: document.getElementById("tabSingle"),
+        tabBulk: document.getElementById("tabBulk"),
+        singleSection: document.getElementById("singleSection"),
+        bulkSection: document.getElementById("bulkSection"),
+
+        toggleBubbleThemeBtn: document.getElementById("toggleBubbleThemeBtn"),
+        iconMoon: document.getElementById("iconMoon"),
+        iconSun: document.getElementById("iconSun"),
+        themeLabel: document.getElementById("themeLabel"),
+        platformBadgeLabel: document.getElementById("platformBadgeLabel"),
+
+        bubbleWrapper: document.getElementById("bubbleWrapper"),
+        bubbleBgSvg: document.getElementById("bubbleBgSvg"),
+        bubbleBgPath: document.getElementById("bubbleBgPath"),
+        previewAvatarContainer: document.getElementById("previewAvatarContainer"),
+        defaultAvatarSvg: document.getElementById("defaultAvatarSvg"),
+        previewAvatarImg: document.getElementById("previewAvatarImg"),
+        previewHeaderText: document.getElementById("previewHeaderText"),
+        previewVerifiedBadge: document.getElementById("previewVerifiedBadge"),
+        previewCommentText: document.getElementById("previewCommentText"),
+        previewAttachmentBox: document.getElementById("previewAttachmentBox"),
+        previewAttachmentImg: document.getElementById("previewAttachmentImg"),
+        previewGifBadge: document.getElementById("previewGifBadge"),
+
+        exportPngBtn: document.getElementById("exportPngBtn"),
+        copyPngBtn: document.getElementById("copyPngBtn"),
+
+        platformGrid: document.getElementById("platformGrid"),
+        headerFormatSelect: document.getElementById("headerFormatSelect"),
+        customHeaderInput: document.getElementById("customHeaderInput"),
+        usernameInput: document.getElementById("usernameInput"),
+        verifiedToggle: document.getElementById("verifiedToggle"),
+
+        avatarDropZone: document.getElementById("avatarDropZone"),
+        uploadAvatarBtn: document.getElementById("uploadAvatarBtn"),
+        toggleAvatarCropBtn: document.getElementById("toggleAvatarCropBtn"),
+        resetAvatarBtn: document.getElementById("resetAvatarBtn"),
+        avatarFileInput: document.getElementById("avatarFileInput"),
+        avatarEditorPanel: document.getElementById("avatarEditorPanel"),
+        avatarZoomSlider: document.getElementById("avatarZoomSlider"),
+        avatarZoomValue: document.getElementById("avatarZoomValue"),
+        avatarOffsetXSlider: document.getElementById("avatarOffsetXSlider"),
+        avatarOffsetXValue: document.getElementById("avatarOffsetXValue"),
+        avatarOffsetYSlider: document.getElementById("avatarOffsetYSlider"),
+        avatarOffsetYValue: document.getElementById("avatarOffsetYValue"),
+        resetAvatarCropBtn: document.getElementById("resetAvatarCropBtn"),
+        presetAvatarsRow: document.getElementById("presetAvatarsRow"),
+
+        commentTextarea: document.getElementById("commentTextarea"),
+        fontSizeSlider: document.getElementById("fontSizeSlider"),
+        fontSizeValue: document.getElementById("fontSizeValue"),
+        widthSlider: document.getElementById("widthSlider"),
+        widthValue: document.getElementById("widthValue"),
+
+        attachmentDropZone: document.getElementById("attachmentDropZone"),
+        uploadAttachmentBtn: document.getElementById("uploadAttachmentBtn"),
+        gifBadgeToggle: document.getElementById("gifBadgeToggle"),
+        removeAttachmentBtn: document.getElementById("removeAttachmentBtn"),
+        attachmentFileInput: document.getElementById("attachmentFileInput"),
+        quickStickersGallery: document.getElementById("quickStickersGallery"),
+
+        bulkTextarea: document.getElementById("bulkTextarea"),
+        bulkCountLabel: document.getElementById("bulkCountLabel"),
+        bulkCardsGrid: document.getElementById("bulkCardsGrid"),
+        exportAllBulkBtn: document.getElementById("exportAllBulkBtn"),
+
+        toast: document.getElementById("toast"),
+        toastMessage: document.getElementById("toastMessage")
+      };
+
+      /* =========================================================================
+         3. UTILIDADES Y GENERADORES LOCALES (SVG / DATA URL SIN DEPENDENCIAS)
+      ========================================================================= */
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toastMessage.textContent = msg;
+        els.toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.remove("show"), 2600);
+      }
+
+      function svgToDataUrl(svgString) {
+        return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgString.trim());
+      }
+
+      function loadImageFromDataUrl(dataUrl) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = dataUrl;
+        });
+      }
+
+      function resetAvatarCropState() {
+        state.avatarZoom = 1;
+        state.avatarOffsetX = 0;
+        state.avatarOffsetY = 0;
+        els.avatarZoomSlider.value = "1";
+        els.avatarZoomValue.textContent = "1.0x";
+        els.avatarOffsetXSlider.value = "0";
+        els.avatarOffsetXValue.textContent = "0%";
+        els.avatarOffsetYSlider.value = "0";
+        els.avatarOffsetYValue.textContent = "0%";
+      }
+
+      function applyAvatarTransformToImg(imgEl) {
+        imgEl.style.transform = `translate(${state.avatarOffsetX}%, ${state.avatarOffsetY}%) scale(${state.avatarZoom})`;
+      }
+
+      const PRESET_AVATARS = [
+        {
+          label: "Creador",
+          url: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#ec4899"/></linearGradient></defs><rect width="100" height="100" fill="url(#g1)"/><text x="50" y="64" font-size="48" text-anchor="middle">😎</text></svg>`)
+        },
+        {
+          label: "Gamer",
+          url: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#0ea5e9"/><text x="50" y="64" font-size="48" text-anchor="middle">🎮</text></svg>`)
+        },
+        {
+          label: "Fuego",
+          url: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#f97316"/><text x="50" y="64" font-size="48" text-anchor="middle">🔥</text></svg>`)
+        },
+        {
+          label: "Gato",
+          url: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#10b981"/><text x="50" y="64" font-size="48" text-anchor="middle">🐱</text></svg>`)
+        },
+        {
+          label: "Estrella",
+          url: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#8b5cf6"/><text x="50" y="64" font-size="48" text-anchor="middle">⚡</text></svg>`)
+        }
+      ];
+
+      const QUICK_STICKERS = [
+        {
+          name: "Reacción 😂",
+          isGif: true,
+          url: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><defs><linearGradient id="s1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient></defs><rect width="240" height="160" fill="url(#s1)"/><text x="120" y="96" font-size="74" text-anchor="middle">😂</text><text x="120" y="138" font-family="sans-serif" font-weight="900" font-size="18" fill="#78350f" text-anchor="middle">JAJAJA LITERAL</text></svg>`)
+        },
+        {
+          name: "Fuego 🔥",
+          isGif: true,
+          url: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><defs><linearGradient id="s2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#7c2d12"/></linearGradient></defs><rect width="240" height="160" fill="url(#s2)"/><text x="120" y="96" font-size="74" text-anchor="middle">🔥</text><text x="120" y="138" font-family="sans-serif" font-weight="900" font-size="18" fill="#fdba74" text-anchor="middle">FACTOS</text></svg>`)
+        },
+        {
+          name: "Ojos 👀",
+          isGif: true,
+          url: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><rect width="240" height="160" fill="#0f172a"/><text x="120" y="96" font-size="74" text-anchor="middle">👀</text><text x="120" y="138" font-family="sans-serif" font-weight="900" font-size="18" fill="#38bdf8" text-anchor="middle">NECESITO CONTEXTO</text></svg>`)
+        },
+        {
+          name: "100% 💯",
+          isGif: false,
+          url: svgToDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><defs><linearGradient id="s4" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4c1d95"/><stop offset="100%" stop-color="#be185d"/></linearGradient></defs><rect width="240" height="160" fill="url(#s4)"/><text x="120" y="96" font-size="74" text-anchor="middle">💯</text><text x="120" y="138" font-family="sans-serif" font-weight="900" font-size="18" fill="#fbcfe8" text-anchor="middle">REAL</text></svg>`)
+        }
+      ];
+
+      /* =========================================================================
+         4. GEOMETRÍA VECTORIAL CONTINUA DE LA BURBUJA
+      ========================================================================= */
+      function buildContinuousBubblePath(width, totalHeight, hasTail) {
+        const w = Math.max(80, width);
+        const h = Math.max(48, totalHeight);
+        const r = Math.min(18, w * 0.15, h * 0.25);
+
+        if (!hasTail) {
+          return [
+            `M ${r} 0`,
+            `L ${w - r} 0`,
+            `Q ${w} 0 ${w} ${r}`,
+            `L ${w} ${h - r}`,
+            `Q ${w} ${h} ${w - r} ${h}`,
+            `L ${r} ${h}`,
+            `Q 0 ${h} 0 ${h - r}`,
+            `L 0 ${r}`,
+            `Q 0 0 ${r} 0`,
+            `Z`
+          ].join(" ");
+        }
+
+        const tailH = 14;
+        const bodyH = Math.max(36, h - tailH);
+        const effR = Math.min(r, bodyH * 0.35);
+
+        return [
+          `M ${effR} 0`,
+          `L ${w - effR} 0`,
+          `Q ${w} 0 ${w} ${effR}`,
+          `L ${w} ${bodyH - effR}`,
+          `Q ${w} ${bodyH} ${w - effR} ${bodyH}`,
+          `L 23 ${bodyH}`,
+          `C 14 ${bodyH + 1}, 6 ${bodyH + 7}, 1.6 ${h - 0.6}`,
+          `Q 0 ${h + 0.8} 0 ${h - 1.8}`,
+          `L 0 ${effR}`,
+          `Q 0 0 ${effR} 0`,
+          `Z`
+        ].join(" ");
+      }
+
+      function syncBubbleSvg(wrapperEl, svgEl, pathEl, hasTail, isDark) {
+        const rect = wrapperEl.getBoundingClientRect();
+        const w = Math.round(rect.width) || 350;
+        const h = Math.round(rect.height) || 88;
+        svgEl.setAttribute("viewBox", `0 0 ${w} ${h}`);
+        pathEl.setAttribute("d", buildContinuousBubblePath(w, h, hasTail));
+        pathEl.setAttribute("fill", isDark ? "#161823" : "#ffffff");
+      }
+
+      const bubbleResizeObserver = new ResizeObserver(() => {
+        const hasTail = state.platform === "tiktok";
+        const isDark = state.bubbleTheme === "dark";
+        syncBubbleSvg(els.bubbleWrapper, els.bubbleBgSvg, els.bubbleBgPath, hasTail, isDark);
+      });
+      bubbleResizeObserver.observe(els.bubbleWrapper);
+
+      /* =========================================================================
+         5. PARSER DE FORMATO ENRIQUECIDO
+      ========================================================================= */
+      function parseRichSegments(rawText) {
+        const text = rawText || "";
+        const regex = /(\*\*[^*]+\*\*|==[^=]+==|\|\|[^|]+\|\||##[^#]+##)/g;
+        const segments = [];
+        let lastIndex = 0;
+        let match;
+
+        while ((match = regex.exec(text)) !== null) {
+          if (match.index > lastIndex) {
+            segments.push({ type: "normal", text: text.slice(lastIndex, match.index) });
+          }
+          const token = match[0];
+          const inner = token.slice(2, -2);
+          if (token.startsWith("**")) segments.push({ type: "bold", text: inner });
+          else if (token.startsWith("==")) segments.push({ type: "highlight", text: inner });
+          else if (token.startsWith("||")) segments.push({ type: "blur", text: inner });
+          else if (token.startsWith("##")) segments.push({ type: "accent", text: inner });
+          lastIndex = regex.lastIndex;
+        }
+
+        if (lastIndex < text.length) {
+          segments.push({ type: "normal", text: text.slice(lastIndex) });
+        }
+
+        return segments.length ? segments : [{ type: "normal", text: "" }];
+      }
+
+      function renderFormattedHtml(container, rawText) {
+        container.innerHTML = "";
+        const segments = parseRichSegments(rawText);
+        segments.forEach((seg) => {
+          if (seg.type === "normal") {
+            container.appendChild(document.createTextNode(seg.text));
+          } else {
+            const span = document.createElement("span");
+            span.textContent = seg.text;
+            if (seg.type === "bold") span.className = "fmt-bold";
+            if (seg.type === "highlight") span.className = "fmt-highlight";
+            if (seg.type === "blur") span.className = "fmt-blur";
+            if (seg.type === "accent") span.className = "fmt-accent";
+            container.appendChild(span);
+          }
+        });
+      }
+
+      /* =========================================================================
+         6. ACTUALIZACIÓN DE LA VISTA PREVIA EN VIVO
+      ========================================================================= */
+      function buildHeaderLabel(username, platform, format, customFormat) {
+        const cleanUser = (username || "Usuario").trim();
+        if (format === "custom" && customFormat.trim()) {
+          return customFormat.replace(/\{user\}/gi, cleanUser);
+        }
+        if (format === "es") {
+          return `Responder a ${cleanUser}`;
+        }
+        if (format === "handle") {
+          return cleanUser.startsWith("@") ? cleanUser : `@${cleanUser}`;
+        }
+        if (platform === "instagram") return `Replying to ${cleanUser}`;
+        if (platform === "youtube") return `Reply to @${cleanUser.replace(/^@/, "")}`;
+        if (platform === "x") return `Replying to @${cleanUser.replace(/^@/, "")}`;
+        return `Reply to ${cleanUser}'s comment`;
+      }
+
+      function updateLivePreview() {
+        const isDark = state.bubbleTheme === "dark";
+        const hasTail = state.platform === "tiktok";
+
+        els.bubbleWrapper.classList.toggle("theme-dark", isDark);
+        els.bubbleWrapper.classList.toggle("has-tail", hasTail);
+        els.iconMoon.style.display = isDark ? "none" : "block";
+        els.iconSun.style.display = isDark ? "block" : "none";
+        els.themeLabel.textContent = isDark ? "Tema Oscuro" : "Tema Claro";
+
+        const platNames = {
+          tiktok: "TikTok Sticker",
+          instagram: "Instagram Sticker",
+          youtube: "YouTube Sticker",
+          x: "X / Twitter Sticker"
+        };
+        els.platformBadgeLabel.textContent = platNames[state.platform] || "TikTok Sticker";
+
+        els.bubbleWrapper.style.maxWidth = `${state.maxWidth}px`;
+        els.previewCommentText.style.fontSize = `${state.fontSize}px`;
+
+        els.previewHeaderText.textContent = buildHeaderLabel(
+          state.username,
+          state.platform,
+          state.headerFormat,
+          state.customHeader
+        );
+        els.previewVerifiedBadge.style.display = state.verified ? "inline-block" : "none";
+
+        if (state.avatarDataUrl) {
+          els.defaultAvatarSvg.style.display = "none";
+          els.previewAvatarImg.src = state.avatarDataUrl;
+          els.previewAvatarImg.style.display = "block";
+          applyAvatarTransformToImg(els.previewAvatarImg);
+          els.toggleAvatarCropBtn.style.display = "inline-flex";
+        } else {
+          els.previewAvatarImg.style.display = "none";
+          els.defaultAvatarSvg.style.display = "block";
+          els.toggleAvatarCropBtn.style.display = "none";
+          els.avatarEditorPanel.classList.remove("open");
+          els.toggleAvatarCropBtn.classList.remove("active-tool");
+        }
+
+        const displayComment = state.commentText.trim()
+          ? state.commentText
+          : "Escribe un comentario...";
+        renderFormattedHtml(els.previewCommentText, displayComment);
+
+        if (state.attachmentDataUrl) {
+          els.previewAttachmentBox.style.display = "block";
+          els.previewAttachmentImg.src = state.attachmentDataUrl;
+          els.previewGifBadge.style.display = state.showGifBadge ? "inline-block" : "none";
+          els.removeAttachmentBtn.style.display = "inline-flex";
+        } else {
+          els.previewAttachmentBox.style.display = "none";
+          els.removeAttachmentBtn.style.display = "none";
+        }
+
+        requestAnimationFrame(() => {
+          syncBubbleSvg(els.bubbleWrapper, els.bubbleBgSvg, els.bubbleBgPath, hasTail, isDark);
+        });
+
+        if (state.mode === "bulk") {
+          renderBulkCards();
+        }
+      }
+
+      /* =========================================================================
+         7. MOTOR DE RENDERIZADO HTML5 CANVAS 3X DPI (TRANSPARENTE)
+      ========================================================================= */
+      function drawRoundedRectPath(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + w - radius, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+        ctx.lineTo(x + w, y + h - radius);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+        ctx.lineTo(x + radius, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+      }
+
+      function drawCanvasContinuousBubble(ctx, ox, oy, w, totalH, hasTail) {
+        const r = Math.min(18, w * 0.15, totalH * 0.25);
+        ctx.beginPath();
+
+        if (!hasTail) {
+          drawRoundedRectPath(ctx, ox, oy, w, totalH, r);
+          return;
+        }
+
+        const tailH = 14;
+        const bodyH = Math.max(36, totalH - tailH);
+        const effR = Math.min(r, bodyH * 0.35);
+
+        ctx.moveTo(ox + effR, oy);
+        ctx.lineTo(ox + w - effR, oy);
+        ctx.quadraticCurveTo(ox + w, oy, ox + w, oy + effR);
+        ctx.lineTo(ox + w, oy + bodyH - effR);
+        ctx.quadraticCurveTo(ox + w, oy + bodyH, ox + w - effR, oy + bodyH);
+        ctx.lineTo(ox + 23, oy + bodyH);
+        ctx.bezierCurveTo(
+          ox + 14, oy + bodyH + 1,
+          ox + 6, oy + bodyH + 7,
+          ox + 1.6, oy + totalH - 0.6
+        );
+        ctx.quadraticCurveTo(ox, oy + totalH + 0.8, ox, oy + totalH - 1.8);
+        ctx.lineTo(ox, oy + effR);
+        ctx.quadraticCurveTo(ox, oy, ox + effR, oy);
+        ctx.closePath();
+      }
+
+      function layoutRichTextLines(ctx, rawText, maxTextWidth, fontSize) {
+        const fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif';
+        const segments = parseRichSegments(rawText);
+        const lines = [[]];
+        let currentLineWidth = 0;
+
+        segments.forEach((seg) => {
+          const weight = seg.type === "bold" ? "900" : "700";
+          ctx.font = `${weight} ${fontSize}px ${fontFamily}`;
+
+          const paragraphs = seg.text.split("\n");
+          paragraphs.forEach((para, pIdx) => {
+            if (pIdx > 0) {
+              lines.push([]);
+              currentLineWidth = 0;
+            }
+
+            const words = para.split(/(\s+)/);
+            words.forEach((word) => {
+              if (!word) return;
+              const wordW = ctx.measureText(word).width;
+
+              if (currentLineWidth + wordW > maxTextWidth && currentLineWidth > 0 && word.trim() !== "") {
+                lines.push([]);
+                currentLineWidth = 0;
+              }
+
+              if (currentLineWidth === 0 && word.trim() === "") return;
+
+              if (wordW > maxTextWidth && word.trim() !== "") {
+                for (const ch of word) {
+                  const chW = ctx.measureText(ch).width;
+                  if (currentLineWidth + chW > maxTextWidth && currentLineWidth > 0) {
+                    lines.push([]);
+                    currentLineWidth = 0;
+                  }
+                  lines[lines.length - 1].push({ text: ch, type: seg.type, width: chW });
+                  currentLineWidth += chW;
+                }
+              } else {
+                lines[lines.length - 1].push({ text: word, type: seg.type, width: wordW });
+                currentLineWidth += wordW;
+              }
+            });
+          });
+        });
+
+        return lines;
+      }
+
+      function renderStickerCanvas(options) {
+        const {
+          username,
+          commentText,
+          platform = state.platform,
+          headerFormat = state.headerFormat,
+          customHeader = state.customHeader,
+          verified = state.verified,
+          bubbleTheme = state.bubbleTheme,
+          fontSize = state.fontSize,
+          maxWidth = state.maxWidth,
+          avatarImg = state.avatarImageObj,
+          avatarZoom = state.avatarZoom,
+          avatarOffsetX = state.avatarOffsetX,
+          avatarOffsetY = state.avatarOffsetY,
+          attachmentImg = state.attachmentImageObj,
+          showGifBadge = state.showGifBadge
+        } = options;
+
+        const DPI_SCALE = 3;
+        const isDark = bubbleTheme === "dark";
+        const hasTail = platform === "tiktok";
+        const fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif';
+
+        const outerMargin = 16;
+        const bubbleW = maxWidth;
+        const padLeft = 14;
+        const padRight = 16;
+        const padTop = 14;
+        const padBottom = hasTail ? 28 : 15;
+        const avatarSize = 40;
+        const avatarGap = 11;
+
+        const contentX = padLeft + avatarSize + avatarGap;
+        const maxTextW = Math.max(120, bubbleW - contentX - padRight);
+
+        const measureCanvas = document.createElement("canvas");
+        const mCtx = measureCanvas.getContext("2d");
+
+        const headerStr = buildHeaderLabel(username, platform, headerFormat, customHeader);
+        const headerFontSize = 12;
+        const headerLineH = 16;
+
+        const safeText = (commentText || "").trim() || "Escribe un comentario...";
+        const textLines = layoutRichTextLines(mCtx, safeText, maxTextW, fontSize);
+        const commentLineH = Math.round(fontSize * 1.32);
+        const commentBlockH = Math.max(commentLineH, textLines.length * commentLineH);
+
+        let attachW = 0;
+        let attachH = 0;
+        const attachTopMargin = 8;
+        if (attachmentImg && attachmentImg.naturalWidth > 0) {
+          const maxAttachW = Math.min(195, maxTextW);
+          const ratio = attachmentImg.naturalHeight / attachmentImg.naturalWidth;
+          attachW = maxAttachW;
+          attachH = Math.min(155, Math.round(attachW * ratio));
+          if (attachH === 155) {
+            attachW = Math.round(155 / ratio);
+          }
+        }
+
+        const rightColH =
+          headerLineH +
+          3 +
+          commentBlockH +
+          (attachH > 0 ? attachTopMargin + attachH : 0);
+
+        const innerH = Math.max(avatarSize, rightColH);
+        const totalBubbleH = padTop + innerH + padBottom;
+
+        const canvasLogicalW = bubbleW + outerMargin * 2;
+        const canvasLogicalH = totalBubbleH + outerMargin * 2;
+
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(canvasLogicalW * DPI_SCALE);
+        canvas.height = Math.round(canvasLogicalH * DPI_SCALE);
+
+        const ctx = canvas.getContext("2d");
+        ctx.scale(DPI_SCALE, DPI_SCALE);
+        ctx.clearRect(0, 0, canvasLogicalW, canvasLogicalH);
+
+        const ox = outerMargin;
+        const oy = outerMargin;
+
+        // 1. Sombra y fondo continuo de la burbuja
+        ctx.save();
+        ctx.shadowColor = "rgba(0, 0, 0, 0.24)";
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 6;
+        drawCanvasContinuousBubble(ctx, ox, oy, bubbleW, totalBubbleH, hasTail);
+        ctx.fillStyle = isDark ? "#161823" : "#ffffff";
+        ctx.fill();
+        ctx.restore();
+
+        // 2. Avatar circular con zoom y encuadre sincronizados
+        const avX = ox + padLeft;
+        const avY = oy + padTop + 1;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(avX + avatarSize / 2, avY + avatarSize / 2, avatarSize / 2, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.clip();
+
+        if (avatarImg && avatarImg.naturalWidth > 0) {
+          const imgRatio = avatarImg.naturalWidth / avatarImg.naturalHeight;
+          let baseW = avatarSize;
+          let baseH = avatarSize;
+          if (imgRatio > 1) {
+            baseW = avatarSize * imgRatio;
+          } else {
+            baseH = avatarSize / imgRatio;
+          }
+
+          const centerX = avX + avatarSize / 2 + (avatarOffsetX / 100) * avatarSize;
+          const centerY = avY + avatarSize / 2 + (avatarOffsetY / 100) * avatarSize;
+
+          ctx.translate(centerX, centerY);
+          ctx.scale(avatarZoom, avatarZoom);
+          ctx.drawImage(avatarImg, -baseW / 2, -baseH / 2, baseW, baseH);
+        } else {
+          ctx.fillStyle = "#9ca3af";
+          ctx.fillRect(avX, avY, avatarSize, avatarSize);
+          ctx.fillStyle = "#e5e7eb";
+          ctx.beginPath();
+          ctx.arc(avX + 20, avY + 14.5, 7.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(avX + 20, avY + 35, 13.5, Math.PI, 0, false);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // 3. Encabezado + Insignia de Verificado
+        const textBaseX = ox + contentX;
+        const headerY = oy + padTop + 11;
+        ctx.font = `500 ${headerFontSize}px ${fontFamily}`;
+        ctx.fillStyle = isDark ? "#9ca3af" : "#6b7280";
+        ctx.textBaseline = "alphabetic";
+
+        const badgeSpace = verified ? 20 : 0;
+        let renderedHeader = headerStr;
+        while (
+          renderedHeader.length > 3 &&
+          ctx.measureText(renderedHeader).width > maxTextW - badgeSpace
+        ) {
+          renderedHeader = renderedHeader.slice(0, -1);
+        }
+        if (renderedHeader !== headerStr) renderedHeader += "…";
+
+        ctx.fillText(renderedHeader, textBaseX, headerY);
+
+        if (verified) {
+          const headerW = ctx.measureText(renderedHeader).width;
+          const bx = textBaseX + headerW + 11;
+          const by = headerY - 4;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(bx, by, 6.5, 0, Math.PI * 2);
+          ctx.fillStyle = "#20D5EC";
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(bx - 3.1, by + 0.2);
+          ctx.lineTo(bx - 0.8, by + 2.4);
+          ctx.lineTo(bx + 3.4, by - 2.2);
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 1.8;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 4. Texto del comentario con estilos enriquecidos
+        let currentY = oy + padTop + headerLineH + 3 + Math.round(fontSize * 0.92);
+
+        textLines.forEach((lineTokens) => {
+          let cursorX = textBaseX;
+          lineTokens.forEach((tok) => {
+            const weight = tok.type === "bold" ? "900" : "700";
+            ctx.font = `${weight} ${fontSize}px ${fontFamily}`;
+
+            if (tok.type === "highlight") {
+              ctx.save();
+              ctx.fillStyle = "#fde047";
+              drawRoundedRectPath(
+                ctx,
+                cursorX - 2,
+                currentY - fontSize * 0.86,
+                tok.width + 4,
+                fontSize * 1.12,
+                4
+              );
+              ctx.fill();
+              ctx.fillStyle = "#111827";
+              ctx.fillText(tok.text, cursorX, currentY);
+              ctx.restore();
+            } else if (tok.type === "blur") {
+              ctx.save();
+              ctx.fillStyle = isDark ? "rgba(148, 163, 184, 0.22)" : "rgba(148, 163, 184, 0.28)";
+              drawRoundedRectPath(
+                ctx,
+                cursorX - 1,
+                currentY - fontSize * 0.84,
+                tok.width + 2,
+                fontSize * 1.08,
+                4
+              );
+              ctx.fill();
+              ctx.filter = "blur(4.2px)";
+              ctx.fillStyle = isDark ? "#ffffff" : "#161823";
+              ctx.fillText(tok.text, cursorX, currentY);
+              ctx.restore();
+            } else if (tok.type === "accent") {
+              ctx.save();
+              ctx.fillStyle = isDark ? "#38bdf8" : "#ec4899";
+              ctx.fillText(tok.text, cursorX, currentY);
+              ctx.restore();
+            } else if (tok.type === "bold") {
+              ctx.save();
+              ctx.fillStyle = isDark ? "#ffffff" : "#161823";
+              ctx.fillText(tok.text, cursorX, currentY);
+              ctx.strokeStyle = "rgba(139, 92, 246, 0.65)";
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              ctx.moveTo(cursorX, currentY + 2.5);
+              ctx.lineTo(cursorX + tok.width, currentY + 2.5);
+              ctx.stroke();
+              ctx.restore();
+            } else {
+              ctx.fillStyle = isDark ? "#ffffff" : "#161823";
+              ctx.fillText(tok.text, cursorX, currentY);
+            }
+
+            cursorX += tok.width;
+          });
+          currentY += commentLineH;
+        });
+
+        // 5. Imagen / GIF adjunto
+        if (attachH > 0 && attachmentImg) {
+          const attX = textBaseX;
+          const attY = oy + padTop + headerLineH + 3 + commentBlockH + attachTopMargin;
+
+          ctx.save();
+          drawRoundedRectPath(ctx, attX, attY, attachW, attachH, 11);
+          ctx.clip();
+          ctx.drawImage(attachmentImg, attX, attY, attachW, attachH);
+
+          ctx.strokeStyle = isDark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.08)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          if (showGifBadge) {
+            const badgeW = 28;
+            const badgeH = 16;
+            const bx = attX + 6;
+            const by = attY + attachH - badgeH - 6;
+
+            ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+            drawRoundedRectPath(ctx, bx, by, badgeW, badgeH, 4);
+            ctx.fill();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.font = `800 9.5px ${fontFamily}`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("GIF", bx + badgeW / 2, by + badgeH / 2 + 0.5);
+          }
+
+          ctx.restore();
+        }
+
+        return canvas;
+      }
+
+      /* =========================================================================
+         8. DESCARGA Y COPIADO AL PORTAPAPELES
+      ========================================================================= */
+      function downloadCanvasAsPng(canvas, filename) {
+        canvas.toBlob((blob) => {
+          if (!blob) return;
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }, "image/png");
+      }
+
+      function handleExportSinglePng() {
+        const canvas = renderStickerCanvas({
+          username: state.username,
+          commentText: state.commentText
+        });
+        const slug = (state.username || "sticker")
+          .toLowerCase()
+          .replace(/[^a-z0-9_-]/gi, "_");
+        downloadCanvasAsPng(canvas, `tokcomment_${slug}.png`);
+        showToast("PNG 3x DPI transparente descargado");
+      }
+
+      async function handleCopySinglePng() {
+        const canvas = renderStickerCanvas({
+          username: state.username,
+          commentText: state.commentText
+        });
+
+        try {
+          if (!navigator.clipboard || typeof ClipboardItem === "undefined") {
+            throw new Error("ClipboardItem no soportado");
+          }
+          const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+          showToast("Sticker PNG copiado al portapapeles");
+        } catch (err) {
+          downloadCanvasAsPng(canvas, "tokcomment_sticker.png");
+          showToast("Tu navegador bloqueó copiar imagen; se descargó el PNG");
+        }
+      }
+
+      /* =========================================================================
+         9. MODO MASIVO (BULK MODE)
+      ========================================================================= */
+      function parseBulkLines() {
+        const rawLines = els.bulkTextarea.value
+          .split("\n")
+          .map((l) => l.trim())
+          .filter(Boolean);
+
+        return rawLines.map((line) => {
+          const colonIdx = line.indexOf(":");
+          if (colonIdx > 0 && colonIdx < 32) {
+            return {
+              username: line.slice(0, colonIdx).trim(),
+              commentText: line.slice(colonIdx + 1).trim() || "..."
+            };
+          }
+          return {
+            username: state.username,
+            commentText: line
+          };
+        });
+      }
+
+      function renderBulkCards() {
+        const items = parseBulkLines();
+        els.bulkCountLabel.textContent = `${items.length} comentario${items.length === 1 ? "" : "s"} detectado${items.length === 1 ? "" : "s"}`;
+        els.bulkCardsGrid.innerHTML = "";
+
+        const hasTail = state.platform === "tiktok";
+        const isDark = state.bubbleTheme === "dark";
+
+        items.forEach((item, index) => {
+          const card = document.createElement("div");
+          card.className = "bulk-item-card";
+
+          const stage = document.createElement("div");
+          stage.className = "bulk-item-stage";
+
+          const wrapper = document.createElement("div");
+          wrapper.className = `bubble-wrapper${hasTail ? " has-tail" : ""}${isDark ? " theme-dark" : ""}`;
+          wrapper.style.maxWidth = "320px";
+
+          const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          svg.setAttribute("class", "bubble-bg-svg");
+          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          svg.appendChild(path);
+
+          const inner = document.createElement("div");
+          inner.className = "bubble-inner";
+
+          const avDiv = document.createElement("div");
+          avDiv.className = "bubble-avatar";
+          if (state.avatarDataUrl) {
+            const img = document.createElement("img");
+            img.src = state.avatarDataUrl;
+            img.alt = item.username;
+            applyAvatarTransformToImg(img);
+            avDiv.appendChild(img);
+          } else {
+            avDiv.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="#e5e7eb"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>`;
+          }
+
+          const bodyDiv = document.createElement("div");
+          bodyDiv.className = "bubble-body";
+
+          const metaDiv = document.createElement("div");
+          metaDiv.className = "bubble-meta-line";
+          const hSpan = document.createElement("span");
+          hSpan.textContent = buildHeaderLabel(item.username, state.platform, state.headerFormat, state.customHeader);
+          metaDiv.appendChild(hSpan);
+
+          if (state.verified) {
+            metaDiv.insertAdjacentHTML(
+              "beforeend",
+              `<svg class="bubble-verified-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#20D5EC"></circle><path d="M8.5 12.3l2.3 2.3 4.8-5.1" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>`
+            );
+          }
+
+          const textDiv = document.createElement("div");
+          textDiv.className = "bubble-comment-text";
+          textDiv.style.fontSize = `${Math.min(state.fontSize, 17)}px`;
+          renderFormattedHtml(textDiv, item.commentText);
+
+          bodyDiv.appendChild(metaDiv);
+          bodyDiv.appendChild(textDiv);
+
+          inner.appendChild(avDiv);
+          inner.appendChild(bodyDiv);
+
+          wrapper.appendChild(svg);
+          wrapper.appendChild(inner);
+          stage.appendChild(wrapper);
+
+          const dlBtn = document.createElement("button");
+          dlBtn.type = "button";
+          dlBtn.className = "btn-mini";
+          dlBtn.style.justifyContent = "center";
+          dlBtn.style.padding = "9px";
+          dlBtn.textContent = `Descargar #${index + 1} (${item.username})`;
+          dlBtn.addEventListener("click", () => {
+            const c = renderStickerCanvas({
+              username: item.username,
+              commentText: item.commentText,
+              attachmentImg: null,
+              showGifBadge: false
+            });
+            downloadCanvasAsPng(c, `tokcomment_${index + 1}_${item.username.replace(/[^a-z0-9]/gi, "_")}.png`);
+            showToast(`Sticker #${index + 1} descargado`);
+          });
+
+          card.appendChild(stage);
+          card.appendChild(dlBtn);
+          els.bulkCardsGrid.appendChild(card);
+
+          requestAnimationFrame(() => syncBubbleSvg(wrapper, svg, path, hasTail, isDark));
+        });
+      }
+
+      /* =========================================================================
+         10. MANEJO DE ARCHIVOS (AVATAR Y ADJUNTO DE COMENTARIO)
+      ========================================================================= */
+      function processAvatarFile(file) {
+        if (!file || !file.type.startsWith("image/")) {
+          showToast("Selecciona una imagen válida");
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = async (ev) => {
+          const dataUrl = ev.target.result;
+          resetAvatarCropState();
+          state.avatarDataUrl = dataUrl;
+          state.avatarImageObj = await loadImageFromDataUrl(dataUrl);
+          els.avatarEditorPanel.classList.add("open");
+          els.toggleAvatarCropBtn.classList.add("active-tool");
+          updateLivePreview();
+          showToast("Foto de perfil cargada (ajusta zoom y encuadre si quieres)");
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function processAttachmentFile(file) {
+        if (!file || !file.type.startsWith("image/")) {
+          showToast("Selecciona una imagen o GIF válido");
+          return;
+        }
+        const isGif = file.type === "image/gif" || file.name.toLowerCase().endsWith(".gif");
+        const reader = new FileReader();
+        reader.onload = async (ev) => {
+          const dataUrl = ev.target.result;
+          state.attachmentDataUrl = dataUrl;
+          state.attachmentImageObj = await loadImageFromDataUrl(dataUrl);
+          state.showGifBadge = isGif;
+          els.gifBadgeToggle.checked = isGif;
+          updateLivePreview();
+          showToast(isGif ? "GIF adjuntado al comentario" : "Imagen adjuntada al comentario");
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function bindDropZone(zoneEl, onFile) {
+        ["dragenter", "dragover"].forEach((evt) => {
+          zoneEl.addEventListener(evt, (e) => {
+            e.preventDefault();
+            zoneEl.classList.add("dragover");
+          });
+        });
+        ["dragleave", "drop"].forEach((evt) => {
+          zoneEl.addEventListener(evt, (e) => {
+            e.preventDefault();
+            zoneEl.classList.remove("dragover");
+          });
+        });
+        zoneEl.addEventListener("drop", (e) => {
+          const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (file) onFile(file);
+        });
+      }
+
+      /* =========================================================================
+         11. INICIALIZACIÓN Y EVENT LISTENERS
+      ========================================================================= */
+      function initPresets() {
+        PRESET_AVATARS.forEach((preset) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "preset-avatar-btn";
+          btn.title = preset.label;
+          const img = document.createElement("img");
+          img.src = preset.url;
+          img.alt = preset.label;
+          btn.appendChild(img);
+          btn.addEventListener("click", async () => {
+            resetAvatarCropState();
+            state.avatarDataUrl = preset.url;
+            state.avatarImageObj = await loadImageFromDataUrl(preset.url);
+            updateLivePreview();
+          });
+          els.presetAvatarsRow.appendChild(btn);
+        });
+
+        QUICK_STICKERS.forEach((st) => {
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "sticker-preset-card";
+          card.innerHTML = `<img src="${st.url}" alt="${st.name}" /><span>${st.name}</span>`;
+          card.addEventListener("click", async () => {
+            state.attachmentDataUrl = st.url;
+            state.attachmentImageObj = await loadImageFromDataUrl(st.url);
+            state.showGifBadge = st.isGif;
+            els.gifBadgeToggle.checked = st.isGif;
+            updateLivePreview();
+            showToast(`Sticker "${st.name}" añadido`);
+          });
+          els.quickStickersGallery.appendChild(card);
+        });
+      }
+
+      // Tabs Individual vs Masivo
+      els.tabSingle.addEventListener("click", () => {
+        state.mode = "single";
+        els.tabSingle.classList.add("active");
+        els.tabBulk.classList.remove("active");
+        els.singleSection.classList.remove("hidden");
+        els.bulkSection.classList.remove("active");
+        updateLivePreview();
+      });
+
+      els.tabBulk.addEventListener("click", () => {
+        state.mode = "bulk";
+        els.tabBulk.classList.add("active");
+        els.tabSingle.classList.remove("active");
+        els.singleSection.classList.add("hidden");
+        els.bulkSection.classList.add("active");
+        renderBulkCards();
+      });
+
+      // Alternar tema burbuja Clara / Oscura
+      els.toggleBubbleThemeBtn.addEventListener("click", () => {
+        state.bubbleTheme = state.bubbleTheme === "light" ? "dark" : "light";
+        updateLivePreview();
+      });
+
+      // Selector de Plataforma
+      els.platformGrid.addEventListener("click", (e) => {
+        const btn = e.target.closest(".plat-btn");
+        if (!btn) return;
+        els.platformGrid.querySelectorAll(".plat-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.platform = btn.dataset.platform;
+        updateLivePreview();
+      });
+
+      // Formato de encabezado
+      els.headerFormatSelect.addEventListener("change", (e) => {
+        state.headerFormat = e.target.value;
+        els.customHeaderInput.style.display = state.headerFormat === "custom" ? "block" : "none";
+        updateLivePreview();
+      });
+
+      els.customHeaderInput.addEventListener("input", (e) => {
+        state.customHeader = e.target.value;
+        updateLivePreview();
+      });
+
+      // Usuario y Verificado
+      els.usernameInput.addEventListener("input", (e) => {
+        state.username = e.target.value;
+        updateLivePreview();
+      });
+
+      els.verifiedToggle.addEventListener("change", (e) => {
+        state.verified = e.target.checked;
+        updateLivePreview();
+      });
+
+      // Avatar upload / clic directo / encuadre / reset / drop / Ctrl+V
+      els.previewAvatarContainer.addEventListener("click", () => {
+        els.avatarFileInput.click();
+      });
+
+      els.uploadAvatarBtn.addEventListener("click", () => els.avatarFileInput.click());
+      els.avatarFileInput.addEventListener("change", (e) => {
+        if (e.target.files && e.target.files[0]) processAvatarFile(e.target.files[0]);
+      });
+
+      els.toggleAvatarCropBtn.addEventListener("click", () => {
+        const isOpen = els.avatarEditorPanel.classList.toggle("open");
+        els.toggleAvatarCropBtn.classList.toggle("active-tool", isOpen);
+      });
+
+      els.avatarZoomSlider.addEventListener("input", (e) => {
+        state.avatarZoom = Number(e.target.value);
+        els.avatarZoomValue.textContent = `${state.avatarZoom.toFixed(1)}x`;
+        updateLivePreview();
+      });
+
+      els.avatarOffsetXSlider.addEventListener("input", (e) => {
+        state.avatarOffsetX = Number(e.target.value);
+        els.avatarOffsetXValue.textContent = `${state.avatarOffsetX}%`;
+        updateLivePreview();
+      });
+
+      els.avatarOffsetYSlider.addEventListener("input", (e) => {
+        state.avatarOffsetY = Number(e.target.value);
+        els.avatarOffsetYValue.textContent = `${state.avatarOffsetY}%`;
+        updateLivePreview();
+      });
+
+      els.resetAvatarCropBtn.addEventListener("click", () => {
+        resetAvatarCropState();
+        updateLivePreview();
+      });
+
+      els.resetAvatarBtn.addEventListener("click", () => {
+        state.avatarDataUrl = null;
+        state.avatarImageObj = null;
+        resetAvatarCropState();
+        els.avatarFileInput.value = "";
+        updateLivePreview();
+        showToast("Silueta por defecto restaurada");
+      });
+
+      bindDropZone(els.avatarDropZone, processAvatarFile);
+
+      // Pegar imagen de perfil desde portapapeles (Ctrl + V)
+      document.addEventListener("paste", (e) => {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        for (const item of items) {
+          if (item.type.startsWith("image/")) {
+            const file = item.getAsFile();
+            if (file) {
+              processAvatarFile(file);
+              break;
+            }
+          }
+        }
+      });
+
+      // Rich Text Wrapping Toolbar
+      document.querySelectorAll(".fmt-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const wrapper = btn.dataset.wrap;
+          const ta = els.commentTextarea;
+          const start = ta.selectionStart;
+          const end = ta.selectionEnd;
+          const value = ta.value;
+
+          if (start === end) {
+            const sample = `${wrapper}texto${wrapper}`;
+            ta.value = value.slice(0, start) + sample + value.slice(end);
+            ta.focus();
+            ta.setSelectionRange(start + 2, start + 7);
+          } else {
+            const selected = value.slice(start, end);
+            ta.value = value.slice(0, start) + wrapper + selected + wrapper + value.slice(end);
+            ta.focus();
+            ta.setSelectionRange(start, end + wrapper.length * 2);
+          }
+
+          state.commentText = ta.value;
+          updateLivePreview();
+        });
+      });
+
+      // Comentario y Sliders
+      els.commentTextarea.addEventListener("input", (e) => {
+        state.commentText = e.target.value;
+        updateLivePreview();
+      });
+
+      els.fontSizeSlider.addEventListener("input", (e) => {
+        state.fontSize = Number(e.target.value);
+        els.fontSizeValue.textContent = `${state.fontSize}px`;
+        updateLivePreview();
+      });
+
+      els.widthSlider.addEventListener("input", (e) => {
+        state.maxWidth = Number(e.target.value);
+        els.widthValue.textContent = `${state.maxWidth}px`;
+        updateLivePreview();
+      });
+
+      // Adjunto Imagen / GIF
+      els.uploadAttachmentBtn.addEventListener("click", () => els.attachmentFileInput.click());
+      els.attachmentFileInput.addEventListener("change", (e) => {
+        if (e.target.files && e.target.files[0]) processAttachmentFile(e.target.files[0]);
+      });
+      els.gifBadgeToggle.addEventListener("change", (e) => {
+        state.showGifBadge = e.target.checked;
+        updateLivePreview();
+      });
+      els.removeAttachmentBtn.addEventListener("click", () => {
+        state.attachmentDataUrl = null;
+        state.attachmentImageObj = null;
+        state.showGifBadge = false;
+        els.gifBadgeToggle.checked = false;
+        els.attachmentFileInput.value = "";
+        updateLivePreview();
+        showToast("Imagen adjunta eliminada");
+      });
+      bindDropZone(els.attachmentDropZone, processAttachmentFile);
+
+      // Exportación Individual
+      els.exportPngBtn.addEventListener("click", handleExportSinglePng);
+      els.copyPngBtn.addEventListener("click", handleCopySinglePng);
+
+      // Bulk Mode
+      els.bulkTextarea.addEventListener("input", renderBulkCards);
+      els.exportAllBulkBtn.addEventListener("click", () => {
+        const items = parseBulkLines();
+        if (!items.length) {
+          showToast("Añade al menos un comentario");
+          return;
+        }
+        items.forEach((item, idx) => {
+          setTimeout(() => {
+            const canvas = renderStickerCanvas({
+              username: item.username,
+              commentText: item.commentText,
+              attachmentImg: null,
+              showGifBadge: false
+            });
+            downloadCanvasAsPng(canvas, `tokcomment_${idx + 1}_${item.username.replace(/[^a-z0-9]/gi, "_")}.png`);
+          }, idx * 180);
+        });
+        showToast(`Descargando ${items.length} stickers PNG en lote...`);
+      });
+
+      // Arranque inicial
+      initPresets();
+      updateLivePreview();
+    })();
+  </script>
+</body>
+</html>
